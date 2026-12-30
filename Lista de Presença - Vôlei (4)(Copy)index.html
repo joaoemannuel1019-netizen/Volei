@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vôlei • Lista de Presença</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        }
+      }
+    }
+  </script>
+  <script>
+    // Aplica o tema escuro antes de pintar a tela para evitar flash branco
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('volei_theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Ajustes finos de rolagem e transições */
+    html {
+      scroll-behavior: smooth;
+    }
+    .live-glow {
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35), 0 12px 28px -6px rgba(16, 185, 129, 0.18);
+    }
+    .dark .live-glow {
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45), 0 12px 32px -6px rgba(16, 185, 129, 0.25);
+    }
+    /* Animação suave ao entrar na lista */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .player-item {
+      animation: slideIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-amber-950 transition-colors duration-200">
+
+  <!-- Toast de Notificação (Substitui alert()) -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-sm shadow-orange-500/20 shrink-0">
+          <!-- Ícone Bola de Vôlei SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M11.1 7.1a16.55 16.55 0 0 1 10.9 4"/>
+            <path d="M12 12a12.6 12.6 0 0 1-8.7 5"/>
+            <path d="M16.8 13.6a16.55 16.55 0 0 1-9 7.5"/>
+            <path d="M20.7 17a12.8 12.8 0 0 0-8.7-5 13.3 13.3 0 0 1 0-10"/>
+            <path d="M6.3 3.8a16.55 16.55 0 0 0 1.9 11.5"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white leading-none truncate">Lista do Vôlei</h1>
+          <p id="clock-display" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
+            <span id="current-time-text" class="truncate">Carregando horário...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Botão Modo Escuro / Claro -->
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          onclick="toggleDarkMode()"
+          title="Alternar modo claro/escuro"
+          aria-label="Alternar modo claro ou escuro"
+          class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100/80 dark:bg-slate-800/90 text-slate-600 dark:text-amber-400 hover:bg-slate-200/80 dark:hover:bg-slate-700 flex items-center justify-center transition-all cursor-pointer">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+
+        <button id="open-create-modal-btn" class="inline-flex items-center gap-1.5 bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 active:scale-[0.98] text-white dark:text-slate-950 font-bold text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Criar Evento</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner de Modo Simulação (visível apenas quando ativado no rodapé) -->
+    <div id="simulation-banner" class="hidden bg-indigo-600 dark:bg-indigo-700 text-white text-xs px-4 py-2.5 border-t border-indigo-500/40">
+      <div class="max-w-xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 font-medium">
+          <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Simulando: <strong id="sim-time-label">--:--</strong></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setSimulationOffset('scheduled')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium transition cursor-pointer">Aberta</button>
+          <button onclick="setSimulationOffset('closed')" class="px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold transition cursor-pointer">Fechada</button>
+          <button onclick="setSimulationOffset('live')" class="px-2 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold transition cursor-pointer">Ao Vivo</button>
+          <button onclick="setSimulationOffset('ended')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium transition cursor-pointer">Encerrado</button>
+          <button onclick="resetSimulation()" class="px-2 py-1 rounded-lg bg-slate-950/50 hover:bg-slate-950/80 text-white font-semibold transition cursor-pointer">Real</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-4 py-6 space-y-8">
+
+    <!-- Seção: Próximos / Em Acontecimento -->
+    <section aria-labelledby="active-events-heading" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="active-events-heading" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Partidas Ativas & Agendadas
+        </h2>
+        <span id="active-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+      </div>
+
+      <!-- Container onde os cards ativos serão renderizados -->
+      <div id="active-events-list" class="space-y-5">
+        <!-- Skeleton inicial -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm animate-pulse space-y-4">
+          <div class="h-5 bg-slate-200 dark:bg-slate-800 rounded-lg w-1/3"></div>
+          <div class="h-4 bg-slate-100 dark:bg-slate-800/70 rounded-lg w-1/2"></div>
+          <div class="h-12 bg-slate-100 dark:bg-slate-800/70 rounded-2xl w-full"></div>
+        </div>
+      </div>
+
+      <!-- Estado Vazio (Quando não há eventos ativos) -->
+      <div id="empty-active-state" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+          <i data-lucide="calendar-plus" class="w-7 h-7"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">Nenhum vôlei marcado no momento</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">Crie um novo evento com data e horário para gerar a lista numerada da galera.</p>
+        </div>
+        <button onclick="openCreateModal()" class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white dark:text-slate-950 font-bold text-sm px-5 py-3 rounded-2xl shadow-sm shadow-amber-500/25 transition-all cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Criar Evento de Vôlei</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Seção: Histórico Simples (Encerrados) -->
+    <section id="history-section" aria-labelledby="history-heading" class="space-y-3 pt-2 hidden">
+      <div class="flex items-center justify-between border-t border-slate-200/80 dark:border-slate-800 pt-6">
+        <h2 id="history-heading" class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>Histórico</span>
+        </h2>
+        <span id="history-count-badge" class="text-xs font-medium text-slate-400 dark:text-slate-500">0 encerrados</span>
+      </div>
+
+      <!-- Lista compacta de histórico -->
+      <div id="history-events-list" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé discreto com botão para testar simulação de horário -->
+  <footer class="max-w-xl w-full mx-auto px-4 py-6 mt-auto border-t border-slate-200/60 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 dark:text-slate-500">
+    <span id="sync-status" class="flex items-center gap-1.5">
+      <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="sync-text">Conectando à lista compartilhada...</span>
+    </span>
+    <button id="toggle-sim-btn" onclick="toggleSimulationMode()" class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium px-3 py-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer">
+      <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+      <span>Simular Horário (Testar Estados)</span>
+    </button>
+  </footer>
+
+  <!-- Modal: Criar Novo Evento de Vôlei -->
+  <div id="create-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs transition-opacity overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden transform transition-all my-auto" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-800/40">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          </span>
+          <h3 id="modal-title" class="font-bold text-slate-900 dark:text-white text-base">Criar Evento de Vôlei</h3>
+        </div>
+        <button onclick="closeCreateModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="create-event-form" class="p-6 space-y-4">
+        <div>
+          <label for="event-title" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+            Título ou Local <span class="text-slate-400 dark:text-slate-500 font-normal lowercase">(opcional)</span>
+          </label>
+          <input type="text" id="event-title" placeholder="Ex: Vôlei na Quadra Central" value="Vôlei"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+        </div>
+
+        <div>
+          <label for="event-date" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+            Data do Jogo *
+          </label>
+          <input type="date" id="event-date" required
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="event-start" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+              Início *
+            </label>
+            <input type="time" id="event-start" required
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+          </div>
+          <div>
+            <label for="event-end" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+              Término *
+            </label>
+            <input type="time" id="event-end" required
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="event-close-time" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+              Fechar lista às <span class="text-slate-400 dark:text-slate-500 font-normal lowercase">(opcional)</span>
+            </label>
+            <input type="time" id="event-close-time"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+          </div>
+          <div>
+            <label for="event-limit" class="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">
+              Limite de vagas <span class="text-slate-400 dark:text-slate-500 font-normal lowercase">(opcional)</span>
+            </label>
+            <input type="number" id="event-limit" min="2" max="100" placeholder="Ex: 12"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition">
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center gap-2.5">
+          <button type="button" onclick="closeCreateModal()" class="flex-1 py-3 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-1 py-3 px-4 rounded-2xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-sm shadow-sm transition cursor-pointer">
+            Gerar Lista
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Exclusão -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-slate-100 dark:border-slate-800 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-500 mx-auto flex items-center justify-center">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <h4 class="font-bold text-slate-900 dark:text-white text-base">Excluir evento?</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Essa ação apaga o evento e a lista para todo o grupo.</p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-delete-action" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer">
+          Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lógica da Aplicação + Firebase Realtime Database -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, set, remove, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // =========================================================================
+    // 1. CONFIGURAÇÃO DO SEU FIREBASE REALTIME DATABASE & ESTADO GLOBAL
+    // =========================================================================
+    const REALTIME_DB_URL = "https://listavolei-174ca-default-rtdb.firebaseio.com";
+
+    let events = [];
+    let simulatedDate = null;
+    let eventToDeleteId = null;
+    const expandedHistoryIds = new Set();
+
+    let db = null;
+    let isCloudReady = false;
+
+    window.toggleDarkMode = function () {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
+      try {
+        localStorage.setItem('volei_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    };
+
+    function updateSyncIndicator(state, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      if (!dot || !text) return;
+
+      dot.className = 'w-2 h-2 rounded-full';
+      if (state === 'online') {
+        dot.classList.add('bg-emerald-500');
+      } else if (state === 'connecting') {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+      } else {
+        dot.classList.add('bg-rose-500');
+      }
+      text.textContent = label;
+    }
+
+    // =========================================================================
+    // 2. SINCRONIZAÇÃO EM TEMPO REAL NO REALTIME DATABASE
+    // =========================================================================
+    function initStorage() {
+      updateSyncIndicator('connecting', 'Conectando à lista do grupo...');
+
+      try {
+        const app = initializeApp({ databaseURL: REALTIME_DB_URL });
+        db = getDatabase(app);
+        const eventsRef = ref(db, 'volei_events');
+
+        onValue(
+          eventsRef,
+          (snapshot) => {
+            const data = snapshot.val();
+            if (data && typeof data === 'object') {
+              events = Object.keys(data).map((key) => ({
+                id: key,
+                ...data[key],
+                participants: Array.isArray(data[key].participants)
+                  ? data[key].participants.filter(Boolean)
+                  : []
+              }));
+            } else {
+              events = [];
+            }
+
+            isCloudReady = true;
+            updateSyncIndicator('online', 'Online • Lista compartilhada em tempo real');
+            renderAll();
+          },
+          (error) => {
+            console.error('Erro na sincronização em tempo real:', error);
+            updateSyncIndicator('offline', 'Erro de permissão ou rede no Firebase');
+            renderAll();
+          }
+        );
+      } catch (err) {
+        console.error('Erro ao iniciar Realtime Database:', err);
+        updateSyncIndicator('offline', 'Erro ao conectar');
+        renderAll();
+      }
+    }
+
+    async function saveEvent(eventObj) {
+      // Atualização otimista na tela
+      const idx = events.findIndex((e) => e.id === eventObj.id);
+      if (idx >= 0) {
+        events[idx] = eventObj;
+      } else {
+        events.unshift(eventObj);
+      }
+      renderAll();
+
+      if (!db) return;
+
+      try {
+        const eventRef = ref(db, `volei_events/${eventObj.id}`);
+        await set(eventRef, eventObj);
+      } catch (e) {
+        console.error('Erro ao salvar evento:', e);
+        showToast('Erro ao salvar na nuvem. Verifique sua internet.', 'warning');
+      }
+    }
+
+    async function removeEventById(eventId) {
+      events = events.filter((e) => e.id !== eventId);
+      renderAll();
+
+      if (!db) return;
+
+      try {
+        const eventRef = ref(db, `volei_events/${eventId}`);
+        await remove(eventRef);
+      } catch (e) {
+        console.error('Erro ao excluir evento:', e);
+        showToast('Erro ao excluir evento.', 'warning');
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITÁRIOS DE DATA, HORA E STATUS DO EVENTO
+    // =========================================================================
+    function getNow() {
+      return simulatedDate ? new Date(simulatedDate) : new Date();
+    }
+
+    function parseEventDateTimes(evt) {
+      const [y, m, d] = evt.date.split('-').map(Number);
+      const [sh, sm] = evt.startTime.split(':').map(Number);
+      const [eh, em] = evt.endTime.split(':').map(Number);
+
+      const start = new Date(y, m - 1, d, sh, sm, 0, 0);
+      let end = new Date(y, m - 1, d, eh, em, 0, 0);
+
+      // Caso o jogo vire a meia-noite (ex: 22:00 às 00:30)
+      if (end <= start) {
+        end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+      }
+
+      let closeDeadline = null;
+      if (evt.closeTime) {
+        const [ch, cm] = evt.closeTime.split(':').map(Number);
+        closeDeadline = new Date(y, m - 1, d, ch, cm, 0, 0);
+        if (closeDeadline > start) {
+          closeDeadline = new Date(closeDeadline.getTime() - 24 * 60 * 60 * 1000);
+        }
+      }
+
+      return { start, end, closeDeadline };
+    }
+
+    function getEventStatus(evt) {
+      const now = getNow();
+      const { start, end } = parseEventDateTimes(evt);
+      if (now >= end) return 'ended';
+      if (now >= start && now < end) return 'live';
+      return 'scheduled';
+    }
+
+    function isListClosed(evt) {
+      const status = getEventStatus(evt);
+      if (status === 'ended') return true;
+      if (!evt.closeTime) return false;
+      const now = getNow();
+      const { closeDeadline } = parseEventDateTimes(evt);
+      return closeDeadline ? now >= closeDeadline : false;
+    }
+
+    function formatDateBR(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const weekday = dateObj.toLocaleDateString('pt-BR', { weekday: 'short' });
+      const cleanWeekday = weekday.replace('.', '');
+      const capitalized = cleanWeekday.charAt(0).toUpperCase() + cleanWeekday.slice(1);
+      return `${capitalized}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    }
+
+    function formatCompactDateBR(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    }
+
+    // =========================================================================
+    // 4. INTEGRAÇÃO DIRETA COM O APP DE AGENDA DO CELULAR (SEM DOWNLOAD)
+    // =========================================================================
+    function formatGoogleCalendarDate(dateObj) {
+      const yyyy = dateObj.getFullYear();
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${yyyy}${mm}${dd}T${hh}${min}00`;
+    }
+
+    window.openCalendarDirect = function (eventId) {
+      const evt = events.find((item) => item.id === eventId);
+      if (!evt) return;
+
+      const { start, end } = parseEventDateTimes(evt);
+      const startStr = formatGoogleCalendarDate(start);
+      const endStr = formatGoogleCalendarDate(end);
+
+      const participants = Array.isArray(evt.participants) ? evt.participants : [];
+      const participantsList =
+        participants.length > 0
+          ? participants.map((p, idx) => `${idx + 1}. ${p.name}`).join('\n')
+          : 'Lista ainda aberta.';
+
+      const title = evt.title || 'Vôlei';
+      const details = `Partida organizada pela Lista do Vôlei.\n\nConfirmados:\n${participantsList}`;
+
+      const query = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: title,
+        dates: `${startStr}/${endStr}`,
+        details: details
+      }).toString();
+
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+
+      if (isAndroid) {
+        const intentUrl = `intent://calendar.google.com/calendar/render?${query}#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(`https://calendar.google.com/calendar/render?${query}`)};end`;
+        window.location.href = intentUrl;
+      } else {
+        window.open(`https://calendar.google.com/calendar/render?${query}`, '_blank', 'noopener,noreferrer');
+      }
+
+      showToast('Abrindo direto na agenda...');
+    };
+
+    // =========================================================================
+    // 5. AÇÕES DA LISTA DE PRESENÇA (TRANSAÇÃO ATÔMICA NO REALTIME DATABASE)
+    // =========================================================================
+    window.handleAddParticipant = async function (e, eventId) {
+      e.preventDefault();
+      const evt = events.find((item) => item.id === eventId);
+      if (!evt) return;
+
+      if (isListClosed(evt)) {
+        showToast('A lista já está fechada para alterações.', 'warning');
+        return;
+      }
+
+      const input = document.getElementById(`name-input-${eventId}`);
+      const name = input ? input.value.trim() : '';
+      if (!name) return;
+
+      if (!db) {
+        showToast('Aguarde a conexão com a nuvem...', 'warning');
+        return;
+      }
+
+      const newPlayer = {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name
+      };
+
+      const eventRef = ref(db, `volei_events/${eventId}`);
+      let abortReason = null;
+      let finalPosition = 0;
+
+      try {
+        if (input) input.disabled = true;
+
+        const result = await runTransaction(eventRef, (currentData) => {
+          if (currentData === null) {
+            return currentData;
+          }
+
+          if (isListClosed(currentData)) {
+            abortReason = 'LIST_CLOSED';
+            return; // aborta transação
+          }
+
+          const currentParticipants = Array.isArray(currentData.participants)
+            ? currentData.participants.filter(Boolean)
+            : [];
+
+          if (currentData.limit && currentParticipants.length >= currentData.limit) {
+            abortReason = 'LIST_FULL';
+            return;
+          }
+
+          const alreadyIn = currentParticipants.some(
+            (p) => p.name.toLowerCase() === name.toLowerCase()
+          );
+          if (alreadyIn) {
+            abortReason = 'ALREADY_IN';
+            return;
+          }
+
+          const updatedList = [...currentParticipants, newPlayer];
+          finalPosition = updatedList.length;
+          return {
+            ...currentData,
+            participants: updatedList
+          };
+        });
+
+        if (!result.committed) {
+          if (abortReason === 'LIST_CLOSED') {
+            showToast('A lista acabou de fechar!', 'warning');
+          } else if (abortReason === 'LIST_FULL') {
+            showToast(`Limite de ${evt.limit} vagas atingido!`, 'warning');
+          } else if (abortReason === 'ALREADY_IN') {
+            showToast('Esse nome já está na lista!', 'warning');
+          } else {
+            showToast('Não foi possível entrar na lista. Tente novamente.', 'warning');
+          }
+          return;
+        }
+
+        if (input) input.value = '';
+        showToast(`${name} entrou na posição #${finalPosition}!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro de conexão ao confirmar presença.', 'warning');
+      } finally {
+        if (input) input.disabled = false;
+      }
+    };
+
+    window.removeParticipant = async function (eventId, participantId) {
+      const evt = events.find((item) => item.id === eventId);
+      if (!evt) return;
+
+      if (isListClosed(evt)) {
+        showToast('A lista já fechou. Não é mais possível sair.', 'warning');
+        return;
+      }
+
+      if (!db) {
+        showToast('Aguarde a conexão com a nuvem...', 'warning');
+        return;
+      }
+
+      const eventRef = ref(db, `volei_events/${eventId}`);
+      let abortReason = null;
+      let removedName = '';
+
+      try {
+        const result = await runTransaction(eventRef, (currentData) => {
+          if (currentData === null) return currentData;
+
+          if (isListClosed(currentData)) {
+            abortReason = 'LIST_CLOSED';
+            return;
+          }
+
+          const currentParticipants = Array.isArray(currentData.participants)
+            ? currentData.participants.filter(Boolean)
+            : [];
+
+          const target = currentParticipants.find((p) => p.id === participantId);
+          if (!target) return;
+
+          removedName = target.name;
+          return {
+            ...currentData,
+            participants: currentParticipants.filter((p) => p.id !== participantId)
+          };
+        });
+
+        if (!result.committed) {
+          if (abortReason === 'LIST_CLOSED') {
+            showToast('A lista já fechou. Não é mais possível sair.', 'warning');
+          }
+          return;
+        }
+
+        if (removedName) {
+          showToast(`${removedName} saiu. Lista reordenada!`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao sair da lista. Tente novamente.', 'warning');
+      }
+    };
+
+    window.copyListToClipboard = async function (eventId) {
+      const evt = events.find((item) => item.id === eventId);
+      if (!evt) return;
+
+      const participants = Array.isArray(evt.participants) ? evt.participants : [];
+      const header = `🏐 *${evt.title || 'Vôlei'}*\n📅 ${formatDateBR(evt.date)} • ⏰ ${evt.startTime} às ${evt.endTime}\n`;
+      const body =
+        participants.length > 0
+          ? '\n' + participants.map((p, idx) => `${idx + 1}. ${p.name}`).join('\n')
+          : '\n_Nenhum nome confirmado ainda._';
+
+      const fullText = header + body;
+      try {
+        await navigator.clipboard.writeText(fullText);
+        showToast('Lista copiada para colar no WhatsApp!');
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = fullText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Lista copiada!');
+      }
+    };
+
+    // =========================================================================
+    // 6. RENDERIZAÇÃO DOS CARDS (AGENDADO, EM ACONTECIMENTO, ENCERRADO)
+    // =========================================================================
+    function renderAll() {
+      const activeContainer = document.getElementById('active-events-list');
+      const emptyState = document.getElementById('empty-active-state');
+      const activeBadge = document.getElementById('active-count-badge');
+
+      const historySection = document.getElementById('history-section');
+      const historyContainer = document.getElementById('history-events-list');
+      const historyBadge = document.getElementById('history-count-badge');
+
+      const activeEvents = [];
+      const endedEvents = [];
+
+      events.forEach((evt) => {
+        const status = getEventStatus(evt);
+        if (status === 'ended') {
+          endedEvents.push(evt);
+        } else {
+          activeEvents.push(evt);
+        }
+      });
+
+      activeEvents.sort((a, b) => {
+        const sa = getEventStatus(a) === 'live' ? 0 : 1;
+        const sb = getEventStatus(b) === 'live' ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return parseEventDateTimes(a).start - parseEventDateTimes(b).start;
+      });
+
+      endedEvents.sort((a, b) => parseEventDateTimes(b).end - parseEventDateTimes(a).end);
+
+      activeBadge.textContent = activeEvents.length;
+      if (activeEvents.length === 0) {
+        activeContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        activeContainer.innerHTML = activeEvents.map((evt) => buildActiveCard(evt)).join('');
+      }
+
+      if (endedEvents.length > 0) {
+        historySection.classList.remove('hidden');
+        historyBadge.textContent = `${endedEvents.length} ${endedEvents.length === 1 ? 'encerrado' : 'encerrados'}`;
+        historyContainer.innerHTML = endedEvents.map((evt) => buildHistoryItem(evt)).join('');
+      } else {
+        historySection.classList.add('hidden');
+        historyContainer.innerHTML = '';
+      }
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function buildActiveCard(evt) {
+      const status = getEventStatus(evt);
+      const isLive = status === 'live';
+      const closed = isListClosed(evt);
+      const participants = Array.isArray(evt.participants) ? evt.participants : [];
+      const isFull = evt.limit ? participants.length >= evt.limit : false;
+
+      const cardClasses = isLive
+        ? 'bg-emerald-50/50 dark:bg-emerald-950/25 border-emerald-400/70 dark:border-emerald-500/50 live-glow'
+        : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-sm';
+
+      const statusBadge = isLive
+        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase bg-emerald-500 text-white shadow-xs">
+             <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+             Em Acontecimento
+           </span>`
+        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300">
+             Agendado
+           </span>`;
+
+      const closeBadge = evt.closeTime
+        ? closed
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300">
+               <i data-lucide="lock" class="w-3 h-3"></i>
+               Lista Fechada
+             </span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+               <i data-lucide="clock" class="w-3 h-3 text-rose-500"></i>
+               Fecha às ${evt.closeTime}
+             </span>`
+        : '';
+
+      const countText = evt.limit
+        ? `${participants.length}/${evt.limit} vagas`
+        : `${participants.length} ${participants.length === 1 ? 'confirmado' : 'confirmados'}`;
+
+      const inputDisabled = closed || isFull;
+      const inputPlaceholder = closed
+        ? 'Lista fechada para novos nomes'
+        : isFull
+          ? 'Lista lotada'
+          : 'Digite seu nome para entrar na lista...';
+
+      const participantsHTML =
+        participants.length === 0
+          ? `<div class="py-7 px-4 text-center rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/80">
+               <p class="text-xs font-medium text-slate-400 dark:text-slate-500">Ninguém na lista ainda. Seja o #1 a confirmar!</p>
+             </div>`
+          : `<ol class="space-y-2">
+               ${participants
+                 .map((p, index) => {
+                   const pos = index + 1;
+                   return `
+                     <li class="player-item flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                       <div class="flex items-center gap-3 min-w-0">
+                         <span class="w-7 h-7 rounded-xl ${isLive ? 'bg-emerald-600 text-white' : 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950'} font-extrabold text-xs flex items-center justify-center shrink-0">
+                           ${pos}
+                         </span>
+                         <span class="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">
+                           ${escapeHTML(p.name)}
+                         </span>
+                       </div>
+                       ${
+                         closed
+                           ? ''
+                           : `<button
+                                type="button"
+                                onclick="removeParticipant('${evt.id}', '${p.id}')"
+                                title="Sair da lista"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition cursor-pointer shrink-0">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Sair</span>
+                              </button>`
+                       }
+                     </li>
+                   `;
+                 })
+                 .join('')}
+             </ol>`;
+
+      return `
+        <article class="rounded-3xl border p-5 sm:p-6 transition-all ${cardClasses}">
+          <!-- Topo: Status + Contador + Excluir -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              ${statusBadge}
+              ${closeBadge}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                ${countText}
+              </span>
+              <button
+                type="button"
+                onclick="askDeleteEvent('${evt.id}')"
+                title="Excluir evento"
+                class="p-1.5 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Título, Data e Horário -->
+          <div class="mb-4">
+            <h3 class="font-extrabold text-xl text-slate-900 dark:text-white tracking-tight">
+              ${escapeHTML(evt.title || 'Vôlei')}
+            </h3>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5 text-sm font-medium ${isLive ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}">
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="calendar-days" class="w-4 h-4 ${isLive ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}"></i>
+                ${formatDateBR(evt.date)}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-4 h-4 ${isLive ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}"></i>
+                ${evt.startTime} às ${evt.endTime}
+              </span>
+            </div>
+          </div>
+
+          <!-- Botão de Agenda Direto & Compartilhamento -->
+          <div class="flex flex-wrap items-center gap-2 mb-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onclick="openCalendarDirect('${evt.id}')"
+              title="Abrir direto na tela de salvar do aplicativo de Agenda"
+              class="flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100/80 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 font-bold text-xs transition cursor-pointer">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+              <span>Salvar na Agenda</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="copyListToClipboard('${evt.id}')"
+              title="Copiar lista formatada"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100/80 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copiar Lista</span>
+            </button>
+          </div>
+
+          <!-- Aviso quando a lista estiver fechada -->
+          ${
+            closed
+              ? `<div class="mb-4 px-4 py-3 rounded-2xl bg-rose-50/90 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 flex items-center gap-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                   <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+                   <span>Lista fechada${evt.closeTime ? ` desde às ${evt.closeTime}` : ''}. Entradas e saídas estão bloqueadas.</span>
+                 </div>`
+              : ''
+          }
+
+          <!-- Formulário Rápido para Confirmar Presença -->
+          <form onsubmit="handleAddParticipant(event, '${evt.id}')" class="flex items-center gap-2 mb-4">
+            <input
+              type="text"
+              id="name-input-${evt.id}"
+              placeholder="${inputPlaceholder}"
+              ${inputDisabled ? 'disabled' : ''}
+              maxlength="40"
+              class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 ${isLive ? 'focus:ring-emerald-500/40 focus:border-emerald-500' : 'focus:ring-amber-500/40 focus:border-amber-500'} disabled:opacity-55 disabled:cursor-not-allowed transition">
+            <button
+              type="submit"
+              ${inputDisabled ? 'disabled' : ''}
+              class="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl ${isLive ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' : 'bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 shadow-slate-900/15'} active:scale-[0.98] text-white dark:text-slate-950 font-bold text-sm shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer shrink-0">
+              <i data-lucide="${closed ? 'lock' : 'user-plus'}" class="w-4 h-4"></i>
+              <span>${closed ? 'Fechada' : 'Confirmar'}</span>
+            </button>
+          </form>
+
+          <!-- Lista Numerada de Participantes -->
+          <div>
+            ${participantsHTML}
+          </div>
+        </article>
+      `;
+    }
+
+    // Card bem simples e limpo para o Histórico (Data, Horários e tag cinza "Encerrado")
+    function buildHistoryItem(evt) {
+      const isExpanded = expandedHistoryIds.has(evt.id);
+      const participants = Array.isArray(evt.participants) ? evt.participants : [];
+
+      return `
+        <div class="bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 rounded-2xl px-4 py-3 transition-all">
+          <div class="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onclick="toggleHistoryDetails('${evt.id}')"
+              class="flex-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-left cursor-pointer">
+              <span class="font-semibold text-sm text-slate-700 dark:text-slate-200">
+                ${formatCompactDateBR(evt.date)}
+              </span>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                ${evt.startTime} - ${evt.endTime}
+              </span>
+              <span class="text-xs text-slate-400 dark:text-slate-500">
+                (${participants.length} ${participants.length === 1 ? 'pessoa' : 'pessoas'})
+              </span>
+            </button>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                Encerrado
+              </span>
+              <button
+                type="button"
+                onclick="askDeleteEvent('${evt.id}')"
+                title="Remover do histórico"
+                class="p-1.5 rounded-lg text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          ${
+            isExpanded
+              ? `<div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-1">
+                   <p class="font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(evt.title || 'Vôlei')}</p>
+                   ${
+                     participants.length > 0
+                       ? `<p>${participants.map((p, i) => `${i + 1}. ${escapeHTML(p.name)}`).join(' • ')}</p>`
+                       : `<p class="italic text-slate-400 dark:text-slate-500">Nenhum participante registrado.</p>`
+                   }
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    window.toggleHistoryDetails = function (id) {
+      if (expandedHistoryIds.has(id)) {
+        expandedHistoryIds.delete(id);
+      } else {
+        expandedHistoryIds.add(id);
+      }
+      renderAll();
+    };
+
+    // =========================================================================
+    // 7. MODAIS, TOASTS & SIMULAÇÃO DE RELÓGIO
+    // =========================================================================
+    window.openCreateModal = function () {
+      const modal = document.getElementById('create-modal');
+      const dateInput = document.getElementById('event-date');
+      const startInput = document.getElementById('event-start');
+      const endInput = document.getElementById('event-end');
+
+      // Preenche data de hoje e próximo horário redondo como sugestão prática
+      const now = getNow();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+      const nextHour = (now.getHours() + 1) % 24;
+      const endHour = (nextHour + 2) % 24;
+      startInput.value = `${String(nextHour).padStart(2, '0')}:00`;
+      endInput.value = `${String(endHour).padStart(2, '0')}:00`;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeCreateModal = function () {
+      const modal = document.getElementById('create-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('open-create-modal-btn').addEventListener('click', openCreateModal);
+
+    document.getElementById('create-event-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const title = document.getElementById('event-title').value.trim() || 'Vôlei';
+      const date = document.getElementById('event-date').value;
+      const startTime = document.getElementById('event-start').value;
+      const endTime = document.getElementById('event-end').value;
+      const closeTime = document.getElementById('event-close-time').value || null;
+      const limitVal = document.getElementById('event-limit').value;
+
+      if (!date || !startTime || !endTime) {
+        showToast('Preencha a data e os horários do vôlei.', 'warning');
+        return;
+      }
+
+      const newEvent = {
+        id: 'evt_' + Date.now(),
+        title,
+        date,
+        startTime,
+        endTime,
+        closeTime,
+        limit: limitVal ? Number(limitVal) : null,
+        participants: [],
+        createdAt: Date.now()
+      };
+
+      saveEvent(newEvent);
+      closeCreateModal();
+      document.getElementById('event-limit').value = '';
+      document.getElementById('event-close-time').value = '';
+      showToast('Evento de vôlei criado!');
+    });
+
+    window.askDeleteEvent = function (id) {
+      eventToDeleteId = id;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeConfirmModal = function () {
+      eventToDeleteId = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('confirm-delete-action').addEventListener('click', function () {
+      if (eventToDeleteId) {
+        removeEventById(eventToDeleteId);
+        showToast('Evento removido.');
+      }
+      closeConfirmModal();
+    });
+
+    // Sistema de Toast elegante
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass =
+        type === 'warning'
+          ? 'bg-amber-600 text-white'
+          : 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700/60';
+
+      toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center justify-center text-center transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Controles de Simulação de Horário (para testar Aberta -> Fechada -> Ao Vivo -> Encerrado)
+    window.toggleSimulationMode = function () {
+      const banner = document.getElementById('simulation-banner');
+      if (banner.classList.contains('hidden')) {
+        banner.classList.remove('hidden');
+        if (!simulatedDate) simulatedDate = new Date();
+        updateClockUI();
+      } else {
+        resetSimulation();
+      }
+    };
+
+    window.setSimulationOffset = function (mode) {
+      const targetEvent = events[0];
+      if (!targetEvent) {
+        showToast('Crie um evento primeiro para simular.', 'warning');
+        return;
+      }
+      const { start, end, closeDeadline } = parseEventDateTimes(targetEvent);
+      if (mode === 'scheduled') {
+        const ref = closeDeadline || start;
+        simulatedDate = new Date(ref.getTime() - 45 * 60000); // 45 min antes do fechamento/início
+      } else if (mode === 'closed') {
+        if (closeDeadline) {
+          simulatedDate = new Date(closeDeadline.getTime() + 5 * 60000); // 5 min após fechar a lista
+        } else {
+          simulatedDate = new Date(start.getTime() - 5 * 60000);
+          showToast('Este evento não tem horário de fechamento definido.', 'warning');
+        }
+      } else if (mode === 'live') {
+        simulatedDate = new Date(start.getTime() + 15 * 60000); // 15 min após início
+      } else if (mode === 'ended') {
+        simulatedDate = new Date(end.getTime() + 15 * 60000); // 15 min após término
+      }
+      updateClockUI();
+      renderAll();
+    };
+
+    window.resetSimulation = function () {
+      simulatedDate = null;
+      document.getElementById('simulation-banner').classList.add('hidden');
+      updateClockUI();
+      renderAll();
+    };
+
+    function updateClockUI() {
+      const now = getNow();
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const dateStr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+      const headerClock = document.getElementById('current-time-text');
+      if (headerClock) {
+        headerClock.textContent = `${dateStr} • ${timeStr}`;
+      }
+      const simLabel = document.getElementById('sim-time-label');
+      if (simLabel && simulatedDate) {
+        simLabel.textContent = `${dateStr} às ${timeStr}`;
+      }
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // =========================================================================
+    // 8. INICIALIZAÇÃO & LOOP DE VERIFICAÇÃO EM TEMPO REAL
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      updateClockUI();
+      initStorage();
+
+      // Verifica a cada 5 segundos se algum evento mudou de estado (Aberta -> Fechada -> Ao Vivo -> Encerrado)
+      let lastStatusesSnapshot = '';
+      setInterval(() => {
+        if (simulatedDate) {
+          simulatedDate = new Date(simulatedDate.getTime() + 5000);
+        }
+        updateClockUI();
+
+        const currentSnapshot = events
+          .map((e) => `${e.id}:${getEventStatus(e)}:${isListClosed(e)}`)
+          .join('|');
+        if (currentSnapshot !== lastStatusesSnapshot) {
+          lastStatusesSnapshot = currentSnapshot;
+          renderAll();
+        }
+      }, 5000);
+    });
+  </script>
+</body>
+</html>
